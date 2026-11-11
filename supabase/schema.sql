@@ -7,7 +7,7 @@
 CREATE TABLE IF NOT EXISTS "Instructor" (
   "id"            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   "name"          TEXT NOT NULL,
-  "email"         TEXT UNIQUE,
+  "email"         TEXT,
   "phone"         TEXT,
   "photo_url"     TEXT,
   "summary"       TEXT,

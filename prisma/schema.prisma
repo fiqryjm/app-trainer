@@ -11,7 +11,7 @@ datasource db {
 model Instructor {
   id            String   @id @default(uuid()) @db.Uuid
   name          String
-  email         String?  @unique
+  email         String?
   phone         String?
   photo_url     String?
   summary       String? // ringkasan AI (2-3 kalimat)

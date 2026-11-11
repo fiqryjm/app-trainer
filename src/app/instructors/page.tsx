@@ -7,6 +7,10 @@ import Link from "next/link";
 
 async function fetchInstructors() {
   const r = await fetch("/api/instructors");
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `Gagal mengambil data (${r.status})`);
+  }
   return r.json();
 }
 
@@ -18,9 +22,10 @@ export default function InstructorsPage() {
   const [filterQ, setFilterQ] = useState("");
   const [deletingInstructor, setDeletingInstructor] = useState<any | null>(null);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["instructors"],
     queryFn: fetchInstructors,
+    staleTime: 60 * 1000,
   });
   const rawList = Array.isArray(data) ? data : [];
   const list = filterQ
@@ -34,6 +39,7 @@ export default function InstructorsPage() {
     if (!file) return;
     setExtracting(true);
     setDraft(null);
+    saveMutation.reset();
     const fd = new FormData();
     fd.append("file", file);
     const r = await fetch("/api/instructors/extract", { method: "POST", body: fd });
@@ -59,7 +65,11 @@ export default function InstructorsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...payload, cv_file_url: cvUrl }),
       });
-      return r.json();
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(res.error || `Gagal menyimpan instruktur (${r.status})`);
+      }
+      return res;
     },
     onSuccess: () => {
       setDraft(null);
@@ -244,6 +254,12 @@ export default function InstructorsPage() {
               </p>
             </div>
 
+            {saveMutation.isError && (
+              <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 14, padding: "10px 14px", background: "#fef2f2", borderRadius: 8, border: "1px solid #fecaca" }}>
+                ⚠️ {(saveMutation.error as Error)?.message || "Gagal menyimpan instruktur"}
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: 10 }}>
               <button
                 onClick={() => saveMutation.mutate(draft)}
@@ -282,7 +298,16 @@ export default function InstructorsPage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {isError ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">⚠️</div>
+            <h3 style={{ color: "#ef4444" }}>Gagal memuat data</h3>
+            <p>{(error as Error)?.message || "Koneksi ke database sedang lambat atau terputus."}</p>
+            <button onClick={() => refetch()} className="btn btn-outline" style={{ marginTop: 12 }}>
+              🔄 Coba Lagi
+            </button>
+          </div>
+        ) : isLoading ? (
           <div className="empty-state">
             <div className="spinner spinner-dark" style={{ margin: "0 auto 12px" }} />
             <p>Memuat data…</p>

@@ -46,7 +46,15 @@ export async function PATCH(
     // Basic field update
     const updateData: any = {};
     if (name !== undefined) updateData.name = typeof name === 'string' ? name.trim() : name;
-    if (email !== undefined) updateData.email = email && typeof email === 'string' && email.trim() ? email.trim() : null;
+    if (email !== undefined) {
+      updateData.email = email && typeof email === 'string' && email.trim() ? email.trim() : null;
+      try {
+        await prisma.$executeRawUnsafe(`ALTER TABLE "Instructor" DROP CONSTRAINT IF EXISTS "Instructor_email_key"`);
+        await prisma.$executeRawUnsafe(`DROP INDEX IF EXISTS "Instructor_email_key"`);
+      } catch {
+        // Ignore if already dropped
+      }
+    }
     if (phone !== undefined) updateData.phone = phone && typeof phone === 'string' && phone.trim() ? phone.trim() : null;
     if (years_exp !== undefined) updateData.years_exp = years_exp !== "" && years_exp !== null && years_exp !== undefined ? Number(years_exp) : null;
     if (location !== undefined) updateData.location = location && typeof location === 'string' && location.trim() ? location.trim() : null;

@@ -201,12 +201,17 @@ function ReuploadCVModal({ insId, insName, onClose, onUpdated }: { insId: string
     };
     if (draft.cv_file_url) payload.cv_file_url = draft.cv_file_url;
 
-    await fetch(`/api/instructors/${insId}`, {
+    const r = await fetch(`/api/instructors/${insId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    const res = await r.json().catch(() => ({}));
     setSaving(false);
+    if (!r.ok) {
+      alert("Gagal menyimpan update CV: " + (res.error || r.status));
+      return;
+    }
     setStep("done");
     onUpdated();
   };

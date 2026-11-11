@@ -5,11 +5,19 @@ import Link from "next/link";
 
 async function fetchInstructors() {
   const r = await fetch("/api/instructors");
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `Gagal mengambil data (${r.status})`);
+  }
   return r.json();
 }
 
 export default function Dashboard() {
-  const { data, isLoading } = useQuery({ queryKey: ["instructors"], queryFn: fetchInstructors });
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["instructors"],
+    queryFn: fetchInstructors,
+    staleTime: 60 * 1000,
+  });
   const list = Array.isArray(data) ? data : [];
   const total = list.length;
   const comps = new Set<string>();
@@ -29,7 +37,7 @@ export default function Dashboard() {
     {
       icon: "🧠",
       label: "Kompetensi Terdaftar",
-      value: comps.size,
+      value: isLoading ? "…" : comps.size,
       color: "#10b981",
       bg: "rgba(16,185,129,.08)",
       link: "/instructors",
@@ -85,8 +93,40 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Error state */}
+      {isError && (
+        <div className="card" style={{ borderColor: "rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.04)", marginBottom: 24 }}>
+          <div className="card-body" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 20 }}>⚠️</span>
+              <div>
+                <strong style={{ color: "#ef4444" }}>Gagal memuat data</strong>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
+                  {(error as Error)?.message || "Koneksi ke database sedang lambat atau terputus."}
+                </p>
+              </div>
+            </div>
+            <button onClick={() => refetch()} className="btn btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
+              🔄 Coba Lagi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Loading state */}
+      {isLoading && (
+        <div className="card">
+          <div className="card-body" style={{ textAlign: "center", padding: "40px 20px" }}>
+            <div className="spinner spinner-dark" style={{ margin: "0 auto 12px" }} />
+            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 14 }}>
+              Memuat data instruktur…
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Recent instructors */}
-      {!isLoading && list.length > 0 && (
+      {!isLoading && !isError && list.length > 0 && (
         <div className="card">
           <div className="card-header">
             <h2>👥 Instruktur Terbaru</h2>
@@ -137,7 +177,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {!isLoading && list.length === 0 && (
+      {!isLoading && !isError && list.length === 0 && (
         <div className="card">
           <div className="empty-state">
             <div className="empty-state-icon">📂</div>
