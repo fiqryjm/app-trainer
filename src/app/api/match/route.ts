@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { embedText, cosine, safeParse } from '@/lib/gemini';
 
+export const maxDuration = 60;
+
 // POST /api/match -> rank instructors for a training request
 export async function POST(request: Request) {
   try {

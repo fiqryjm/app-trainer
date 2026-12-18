@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { extractCvWithGemini } from '@/lib/gemini';
 import { supabase, CV_BUCKET } from '@/lib/supabase';
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { embedText, buildEmbedText } from '@/lib/gemini';
 
+export const maxDuration = 60;
+
 // GET list instructors (with filters)
 export async function GET(request: Request) {
   try {
